@@ -1,6 +1,5 @@
 package BookMyShowSystem;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 public class Seat {
@@ -9,7 +8,7 @@ public class Seat {
     private SeatType seatType;
     private Character rowCharacter;
     private BookingStatus bookingStatus;
-    private long ttlNanos;
+    private LocalDateTime lockExpiresAt;
 
     public Seat(String seatId, int seatNo, SeatType seatType, Character rowCharacter, BookingStatus bookingStatus) {
         this.seatId = seatId;
@@ -24,9 +23,12 @@ public class Seat {
     }
 
     public void setTtl() {
-       ttlNanos = Duration.ofSeconds(600).toNanos();
+       lockExpiresAt = LocalDateTime.now().plusSeconds(600);
     }
 
+    public synchronized void clearTtl() {
+        lockExpiresAt = null;
+    }
 
     public SeatType getSeatType() {
         return seatType;
@@ -46,9 +48,14 @@ public class Seat {
 
     public synchronized void setBookingStatus(BookingStatus status) {
         bookingStatus = status;
+        if (status != BookingStatus.PENDING) {
+            clearTtl();
+        }
     }
 
-    public boolean isExpired() {
-        return (System.nanoTime() - ttlNanos) > 0;
+    public synchronized boolean isExpired() {
+        return bookingStatus == BookingStatus.PENDING
+                && lockExpiresAt != null
+                && LocalDateTime.now().isAfter(lockExpiresAt);
     }
 }

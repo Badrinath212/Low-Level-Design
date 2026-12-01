@@ -60,6 +60,12 @@ public class MovieBookingSystem {
         Thread thread2 = new Thread(bookingTask2);
         thread1.start();
         thread2.start();
+        try {
+            thread1.join();
+            thread2.join();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
         showSeatsForShow(shows);
 
     }
@@ -121,18 +127,32 @@ public class MovieBookingSystem {
         return seats;
     }
 
-    public synchronized void markSeatStatusHealper(List<Seat> seats, Show show, String seatID) {
+    public synchronized boolean markSeatStatusHealper(List<Seat> seats, Show show, String seatID) {
         for (Seat s : seats) {
-            if (s.getSeatID().equals(seatID) && s.getBookingStatus().equals(BookingStatus.AVAILABLE)) {
-                s.setBookingStatus(BookingStatus.PENDING);
-                show.addToLockedSeats(s);
-                s.setTtl();
+            if (!s.getSeatID().equals(seatID)) {
+                continue;
             }
+            if (s.isExpired()) {
+                s.setBookingStatus(BookingStatus.AVAILABLE);
+                show.removeLockForSeat(s);
+            }
+            if (s.getBookingStatus() == BookingStatus.AVAILABLE) {
+                s.setBookingStatus(BookingStatus.PENDING);
+                s.setTtl();
+                show.addToLockedSeats(s);
+                return true;
+            }
+            return false;
         }
-    } 
-
+        return false;
+    }
 
     public synchronized boolean makePayment(List<Seat> seats, Show show) {
+        for (Seat seat : seats) {
+            if (seat.getBookingStatus() != BookingStatus.PENDING) {
+                return false;
+            }
+        }
         for (Seat seat : seats) {
             seat.setBookingStatus(BookingStatus.RESERVED);
             show.removeLockForSeat(seat);
@@ -143,34 +163,46 @@ public class MovieBookingSystem {
     }
 
     public synchronized boolean bookMovie(String movieID, String theaterID, String screenID, List<Seat> seats, String showID) {
+        if (seats == null || seats.isEmpty()) return false;
+
         Theater theater = getTheaterIfAvailable(theaterID);
         if (theater == null) return false;
         for (Screen screen : theater.getScreens()) {
             if (screen.getScreenID().equals(screenID)) {
                 List<Show> shows = screen.getShows();
                 for (Show show : shows) {
-                    if (show.getShowID().equals(showID)) {
+                    if (show.getShowID().equals(showID)
+                            && show.getMovie().getMovieID().equals(movieID)) {
                         List<List<Seat>> totalSeats = show.getSeats();
-                        List<Seat> goldSeats = totalSeats.get(0);
-                        List<Seat> platSeats = totalSeats.get(1);
-                        List<Seat> diamondSeats = totalSeats.get(2);
+                        if (totalSeats.size() < 3) return false;
+
+                        List<Seat> lockedSeats = new ArrayList<>();
                         for (Seat seat : seats) {
                             SeatType seatType = seat.getSeatType();
+                            List<Seat> matchingSeats;
                             if (seatType == SeatType.GOLD) {
-                                markSeatStatusHealper(goldSeats, show, seat.getSeatID());
+                                matchingSeats = totalSeats.get(0);
                             } else if (seatType == SeatType.PLATINUM) {
-                                markSeatStatusHealper(platSeats, show, seat.getSeatID());
+                                matchingSeats = totalSeats.get(1);
                             } else if (seatType == SeatType.DIAMOND) {
-                                markSeatStatusHealper(diamondSeats, show, seat.getSeatID());
+                                matchingSeats = totalSeats.get(2);
                             } else {
-                                throw new IllegalArgumentException("Invalid seat");
+                                unlockSeats(show, lockedSeats);
+                                return false;
+                            }
+
+                            if (!markSeatStatusHealper(matchingSeats, show, seat.getSeatID())) {
+                                unlockSeats(show, lockedSeats);
+                                return false;
+                            }
+                            for (Seat matchingSeat : matchingSeats) {
+                                if (matchingSeat.getSeatID().equals(seat.getSeatID())) {
+                                    lockedSeats.add(matchingSeat);
+                                    break;
+                                }
                             }
                         }
-                        // we have to call the payment method
-                        boolean paymentStatus = makePayment(seats, show);
-                        if (paymentStatus) {
-                            return true;
-                        }
+                        return makePayment(lockedSeats, show);
                     }
                 }
             }
@@ -181,17 +213,24 @@ public class MovieBookingSystem {
     public synchronized List<List<List<Seat>>> getSeatsForTheaterByMovieID(String theaterID, String movieID) {
         List<List<List<Seat>>> availableShows = new ArrayList<>();
         Theater theater = getTheaterIfAvailable(theaterID);
-        if (theater == null) return null;
+        if (theater == null) return availableShows;
         for (Screen screen : theater.getScreens()) {
             List<Show> shows = screen.getShows();
             if (shows == null) continue;
             for (Show show : shows) {
-                if (show.getMovie().getMovieID().equals(theaterID)) {
+                if (show.getMovie().getMovieID().equals(movieID)) {
                     availableShows.add(show.getSeats());
                 }
             }
         }
         return availableShows;
+    }
+
+    private synchronized void unlockSeats(Show show, List<Seat> seats) {
+        for (Seat seat : seats) {
+            seat.setBookingStatus(BookingStatus.AVAILABLE);
+            show.removeLockForSeat(seat);
+        }
     }
 
     public Theater getTheaterIfAvailable(String theaterID) {
