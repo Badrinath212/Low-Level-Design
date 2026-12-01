@@ -22,13 +22,53 @@ public class MovieBookingSystem {
         System.out.println("Sample shows loaded: " + bookingSystem.checkAvailabilityByMovie(movieID).size());
 
         List<Show> shows = bookingSystem.checkAvailabilityByMovie(movieID);
+        showSeatsForShow(shows);
+
+        // boolean bookingStatus = bookingSystem.bookMovie(
+        //         movieID,
+        //         shows.get(0).getMovie().getRunningTheaters().get(0).getTheaterID(),
+        //         shows.get(0).getMovie().getRunningTheaters().get(0).getScreens().get(0).getScreenID(),
+        //         List.of(shows.get(0).getSeats().get(0).get(0), shows.get(0).getSeats().get(1).get(1)),
+        //         shows.get(0).getShowID()
+        // );
+
+        // System.out.println("Booking status: " + bookingStatus);
+        // showSeatsForShow(shows);
+
+        // simulate the concurrent booking scenario
+        Runnable bookingTask1 = () -> {
+            boolean status = bookingSystem.bookMovie(
+                    movieID,
+                    shows.get(0).getMovie().getRunningTheaters().get(0).getTheaterID(),
+                    shows.get(0).getMovie().getRunningTheaters().get(0).getScreens().get(0).getScreenID(),
+                    List.of(shows.get(0).getSeats().get(0).get(0)),
+                    shows.get(0).getShowID()
+            );
+            System.out.println("Booking status from thread 1: " + status);
+        };
+        Runnable bookingTask2 = () -> {
+            boolean status = bookingSystem.bookMovie(
+                    movieID,
+                    shows.get(0).getMovie().getRunningTheaters().get(0).getTheaterID(),
+                    shows.get(0).getMovie().getRunningTheaters().get(0).getScreens().get(0).getScreenID(),
+                    List.of(shows.get(0).getSeats().get(0).get(0)),
+                    shows.get(0).getShowID()
+            );
+            System.out.println("Booking status from thread 2: " + status);
+        };
+        Thread thread1 = new Thread(bookingTask1);
+        Thread thread2 = new Thread(bookingTask2);
+        thread1.start();
+        thread2.start();
+        showSeatsForShow(shows);
+
     }
 
     private static void showSeatsForShow(List<Show> shows) {
         for (Show show : shows) {
             for (List<Seat> catList : show.getSeats()) {
                 for (Seat seat : catList) {
-                    System.out
+                    System.out.print(seat.getSeatID() + " - " + seat.getBookingStatus() + " | " + seat.getSeatType() + " || " + seat.getRowCharacter() + " | " + seat.getSeatNo() + " || ");    
                 }
             }
         }
@@ -90,6 +130,7 @@ public class MovieBookingSystem {
             }
         }
     } 
+
 
     public synchronized boolean makePayment(List<Seat> seats, Show show) {
         for (Seat seat : seats) {
