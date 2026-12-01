@@ -80,7 +80,7 @@ public class MovieBookingSystem {
         }
     }
 
-    private static String addSampleData(MovieBookingSystem bookingSystem) {
+    public static String addSampleData(MovieBookingSystem bookingSystem) {
         Movie movie = new Movie(UUID.randomUUID().toString(), LocalDate.now(), 145);
         Theater theater = new Theater(
                 UUID.randomUUID().toString(),
