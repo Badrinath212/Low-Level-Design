@@ -1,5 +1,6 @@
 package FoodDeliveryApp;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Restaurant {
@@ -11,6 +12,18 @@ public class Restaurant {
     private Menu menu;
     private List<Order> currentOrders;
     private List<Order> orderHistory;
+
+
+    public Restaurant(String restaurantID, String name, String address, String phoneNumber, String email, Menu menu) {
+        this.restaurantID = restaurantID;
+        this.name = name;
+        this.address = address;
+        this.phoneNumber = phoneNumber;
+        this.email = email;
+        this.menu = menu;
+        this.currentOrders = new ArrayList<>();
+        this.orderHistory = new ArrayList<>();
+    }
 
     public String getAddress() {
         return address;
@@ -39,4 +52,6 @@ public class Restaurant {
         }
         throw new IllegalArgumentException("Order with ID " + orderID + " not found in current orders.");
     }
+
+
 }
