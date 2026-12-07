@@ -25,12 +25,16 @@ public class FoodDeliverySystem {
 
         // Example usage
         Customer customer = system.customers.get(0);
+        Restaurant restaurant = system.restaurants.get(0);
         Cart cart = new Cart(UUID.randomUUID().toString(), customer, new HashMap<>());
-        cart.addItem(new CartItem("I001", "Spaghetti Bolognese", "Delicious pasta with meat sauce", 12.99, 1, ItemStatus.AVAILABLE, FoodType.NON_VEG), 2);
+        cart.addItem(new CartItem("I001", "Spaghetti Bolognese", "Delicious pasta with meat sauce", 12.99, 1, ItemStatus.AVAILABLE, FoodType.NON_VEG, restaurant.getMenu()), 2);
         customer.setCart(cart);
+        System.out.println(customer.getName() + " has added items to the cart from " + restaurant.toString());
         Order order = system.placeOrder(customer);
-        System.out.println("Order placed with ID: " + order.getOrderID() + ", Status: " + order.getOrderStatus());
-        system.assignDeliveryAgent(order);
+        System.out.println("Order placed with ID: " + order.getOrderID() + ", Status: " + order.getOrderStatus() + ", customer: " + customer.getName() + ", restaurant: " + restaurant.toString());
+        DeliveryAgent assignedAgent = system.assignDeliveryAgent(order);
+        system.completeOrder(assignedAgent);
+        System.out.println("Order completed with ID: " + order.getOrderID() + ", Status: " + order.getOrderStatus());
     }
 
     public static void addSampleData(FoodDeliverySystem system) {
@@ -59,13 +63,26 @@ public class FoodDeliverySystem {
         system.addDeliveryAgent(agent2);
     }
 
-    private void assignDeliveryAgent(Order order) {
+    private boolean completeOrder(DeliveryAgent agent) {
+        if (agent.completeOrder()) {
+            Order completedOrder = agent.getOrderHistory().get(agent.getOrderHistory().size() - 1);
+            Customer customer = completedOrder.getCustomer();
+            customer.getCurrentOrders().remove(completedOrder);
+            customer.getOrderHistory().add(completedOrder);
+            return true;
+        }
+        return false;
+    }
+
+    private DeliveryAgent assignDeliveryAgent(Order order) {
         for (DeliveryAgent agent : deliveryAgents) {
+            System.out.println("Checking agent: " + agent.getName() + " at location: " + agent.getLocation() + " for order delivery address: " + order.getDeliveryAddress());
             // I simulated using the string address for location matching. In a real-world scenario, you would use geolocation data.
-            if (agent.isAvailable() && agent.getLocation().equals(order.getDeliveryAddress())) {
+            if (agent.isAvailable()) {
                 agent.assignOrder(order);
                 order.setDeliveryAgent(agent);
-                return;
+                order.setOrderStatus(OrderStatus.OUT_FOR_DELIVERY);
+                return agent;
             }
         }
         throw new RuntimeException("No available delivery agents to assign for order ID: " + order.getOrderID());

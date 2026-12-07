@@ -26,7 +26,20 @@ public class Cart {
     }
 
     public void addItem(CartItem item, int quantity) {
-        items.put(item, quantity);
+        if (validateCart(item.getMenu().getRestaurant())) {
+            items.put(item, quantity);
+        } else {
+            throw new IllegalArgumentException("Cannot add items from multiple restaurants to the same cart. Please clear the cart before adding items from a different restaurant.");
+        }
+    }
+
+    private boolean validateCart(Restaurant restaurant) {
+        for (CartItem item : items.keySet()) {
+            if (!item.getMenu().equals(restaurant.getMenu())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void removeItem(CartItem item) {

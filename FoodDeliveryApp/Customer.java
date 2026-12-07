@@ -23,6 +23,10 @@ public class Customer {
         this.orderHistory = new ArrayList<>();
     }
 
+    public String getName() {
+        return name;
+    }
+
     public void setCart(Cart cart) {
         this.cart = cart;
     }
@@ -52,13 +56,30 @@ public class Customer {
     }
 
     public Restaurant getSelectedRestaurant() {
-        if (cart != null) {
-            return cart.getCustomer().getSelectedRestaurant();
+        if (cart != null && !cart.getItems().isEmpty()) {
+            // cart.getCustomer().getSelectedRestaurant();
+            for (CartItem item : cart.getItems().keySet()) {
+                return item.getMenu().getRestaurant();
+            }
         }
         return null;
     }
 
     public Cart getCart() {
         return cart;
+    }
+
+    public String toString() {
+        return "Customer{" +
+                "customerID='" + customerID + '\'' +
+                ", name='" + name + '\'' +
+                ", email='" + email + '\'' +
+                ", phoneNumber='" + phoneNumber + '\'' +
+                ", address='" + address + '\'' +
+                '}';
+    }
+
+    public List<Order> getOrderHistory() {
+        return orderHistory;
     }
 }

@@ -54,4 +54,17 @@ public class Restaurant {
     }
 
 
+    public String toString() {
+        return "Restaurant{" +
+                "restaurantID='" + restaurantID + '\'' +
+                ", name='" + name + '\'' +
+                ", address='" + address + '\'' +
+                ", phoneNumber='" + phoneNumber + '\'' +
+                ", email='" + email + '\'' +
+                '}';
+    }
+
+    public String getName() {
+        return name;
+    }
 }

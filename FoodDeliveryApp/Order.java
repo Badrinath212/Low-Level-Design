@@ -55,5 +55,22 @@ public class Order {
     public String getDeliveryAddress() {
         return deliveryAddress;
     }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public String toString() {
+        return "Order{" +
+                "orderID='" + orderID + '\'' +
+                ", customer=" + customer.getName() +
+                ", restaurant=" + restaurant.getName() +
+                ", totalAmount=" + totalAmount +
+                ", orderStatus=" + orderStatus +
+                ", paymentStatus=" + paymentStatus +
+                ", deliveryAgent=" + (deliveryAgent != null ? deliveryAgent.getName() : "None") +
+                ", deliveryAddress='" + deliveryAddress + '\'' +
+                '}';
+    }
 }
 

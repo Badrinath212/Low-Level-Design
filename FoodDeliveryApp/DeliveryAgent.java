@@ -43,4 +43,27 @@ public class DeliveryAgent {
     public String getLocation() {
         return location;
     }
+
+    public String getName() {
+        return name;
+    }
+
+    public boolean completeOrder() {
+        if (currentOrders != null) {
+            currentOrders.setOrderStatus(OrderStatus.DELIVERED);
+            orderHistory.add(currentOrders);
+            currentOrders = null;
+            isAvailable = true; // Mark the agent as available after completing the order
+            return true;
+        }
+        return false;
+    }
+
+    public Order getCurrentOrders() {
+        return currentOrders;
+    }
+
+    public List<Order> getOrderHistory() {
+        return orderHistory;
+    }
 }
