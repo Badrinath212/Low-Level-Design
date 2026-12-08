@@ -101,6 +101,7 @@ public class FoodDeliverySystem {
             customer.getCurrentOrders().add(order);
             order.setPaymentStatus(PaymentStatus.COMPLETED);
             order.setOrderStatus(OrderStatus.CONFIRMED);
+            cart.clear();
             return order;
         } else {
             throw new RuntimeException("Payment failed for order ID: " + order.getOrderID());
@@ -109,11 +110,7 @@ public class FoodDeliverySystem {
 
     private Order checkOut(Cart cart) {
         Customer customer = cart.getCustomer();
-        double totalAmount = 0.0;
-        for (CartItem cartItem : cart.getItems().keySet()) {
-            totalAmount += cartItem.getUnitPrice() * cart.getItems().get(cartItem);
-        }
-        Order order = new Order(UUID.randomUUID().toString(), cart.getCustomer(), cart.getCustomer().getSelectedRestaurant(), cart, totalAmount, customer.getAddress());
+        Order order = new Order(UUID.randomUUID().toString(), customer, cart.getRestaurant(), cart.getItems(), customer.getAddress());
         return order;
     }
 

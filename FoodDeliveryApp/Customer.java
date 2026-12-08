@@ -28,6 +28,9 @@ public class Customer {
     }
 
     public void setCart(Cart cart) {
+        if (cart != null && cart.getCustomer() != this) {
+            throw new IllegalArgumentException("Cart belongs to a different customer.");
+        }
         this.cart = cart;
     }
 
@@ -57,10 +60,7 @@ public class Customer {
 
     public Restaurant getSelectedRestaurant() {
         if (cart != null && !cart.getItems().isEmpty()) {
-            // cart.getCustomer().getSelectedRestaurant();
-            for (CartItem item : cart.getItems().keySet()) {
-                return item.getMenu().getRestaurant();
-            }
+            return cart.getRestaurant();
         }
         return null;
     }
