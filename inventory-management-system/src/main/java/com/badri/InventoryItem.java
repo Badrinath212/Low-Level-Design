@@ -6,4 +6,44 @@ public class InventoryItem {
     private int reservedQuantity;
     private int availableQuantity;
     private int thresholdQuantity;
+
+    public InventoryItem(String inventoryItemId, Product product, int reservedQuantity, int availableQuantity, int thresholdQuantity) {
+        this.inventoryItemId = inventoryItemId;
+        this.product = product;
+        this.reservedQuantity = reservedQuantity;
+        this.availableQuantity = availableQuantity;
+        this.thresholdQuantity = thresholdQuantity;
+    }
+
+    public void setAvailableQuantity(int availableQuantity) {
+        this.availableQuantity = availableQuantity;
+    }
+
+    public int getAvailableQuantity() {
+        return availableQuantity;
+    }
+
+    public int getReservedQuantity() {
+        return reservedQuantity;
+    }
+
+    public void setReservedQuantity(int reservedQuantity) {
+        this.reservedQuantity = reservedQuantity;
+    }
+
+    public int getThresholdQuantity() {
+        return thresholdQuantity;
+    }
+
+    public void setThresholdQuantity(int thresholdQuantity) {
+        this.thresholdQuantity = thresholdQuantity;
+    }
+
+    public synchronized void updateProductDescription(String description) {
+        product.updateProductDescription(description);
+    }
+
+    public synchronized void updateUnitPrice(double unitPrice) {
+        product.updateUnitPrice(unitPrice);
+    }
 }
