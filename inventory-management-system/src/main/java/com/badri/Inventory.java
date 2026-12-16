@@ -1,24 +1,52 @@
 package com.badri;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Inventory {
     private String inventoryId;
     private String warehouseId;
     private List<InventoryItem> inventoryItems;
+    Map<String, Reservation> reserveMap = new HashMap<>(); 
 
-    private void addInventoryItem(InventoryItem inventoryItem) {
+    public synchronized boolean reserveQuantity(Reservation reservation, InventoryItem inventoryItem, int quantity) {
+        if (inventoryItem.getAvailableQuantity() >= quantity) {
+            inventoryItem.setAvailableQuantity(inventoryItem.getAvailableQuantity() - quantity);
+            inventoryItem.setReservedQuantity(inventoryItem.getReservedQuantity() + quantity);
+            reserveMap.put(reservation.getOrderId(), reservation);
+            return true;
+        }
+        return false;
+    }
+
+    public List<InventoryItem> getInventoryItems() {
+        List<InventoryItem> copy = new ArrayList<>();
+        for (InventoryItem item : inventoryItems) {
+            copy.add(item);
+        }
+        return Collections.unmodifiableList(inventoryItems);
+    }
+
+    public void addInventoryItem(InventoryItem inventoryItem) {
+        for (InventoryItem item : inventoryItems) {
+            if (item.getInventoryItemId().equals(inventoryItem.getInventoryItemId())) {
+                throw new IllegalArgumentException("Item already present in inventory. please update the quantity");
+            }
+        }
         inventoryItems.add(inventoryItem);
     }
 
-    private void removeInventoryItem(InventoryItem inventoryItem) {
+    public void removeInventoryItem(InventoryItem inventoryItem) {
         if (!inventoryItems.contains(inventoryItem)) {
             throw new IllegalArgumentException("Inventory item does not exist in the inventory.");
         }
         inventoryItems.remove(inventoryItem);
     }
 
-    private synchronized void updateAvailableQuantity(InventoryItem inventoryItem, int newAvailableQuantity) {
+    public synchronized void updateAvailableQuantity(InventoryItem inventoryItem, int newAvailableQuantity) {
         if (newAvailableQuantity <= 0) {
             throw new IllegalArgumentException("Available quantity cannot be negative or zero.");
         }
@@ -28,7 +56,7 @@ public class Inventory {
         inventoryItem.setAvailableQuantity(newAvailableQuantity + inventoryItem.getAvailableQuantity());
     }
 
-    private synchronized void updateThresholdQuantity(InventoryItem inventoryItem, int newThresholdQuantity) {
+    public synchronized void updateThresholdQuantity(InventoryItem inventoryItem, int newThresholdQuantity) {
         if (newThresholdQuantity <= 0) {
             throw new IllegalArgumentException("Threshold quantity cannot be negative or zero.");
         }
@@ -38,7 +66,7 @@ public class Inventory {
         inventoryItem.setThresholdQuantity(newThresholdQuantity);
     }
 
-    private synchronized void updateReservedQuantity(InventoryItem inventoryItem, int newReservedQuantity) {
+    public synchronized void updateReservedQuantity(InventoryItem inventoryItem, int newReservedQuantity) {
         if (newReservedQuantity <= 0) {
             throw new IllegalArgumentException("Reserved quantity cannot be negative or zero.");
         }

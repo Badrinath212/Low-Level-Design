@@ -6,4 +6,32 @@ public class Warehouse {
     private String location;
     private String contactNumber;
     private Inventory inventory;
+
+    public Inventory getInventory() {
+        return inventory;
+    }
+
+    public String getWarehouseId() {
+        return warehouseId;
+    }
+
+    public void addItemToInventory(InventoryItem inventoryItem) {
+        inventory.addInventoryItem(inventoryItem);
+    }
+
+    public void removeInventoryItem(InventoryItem inventoryItem) {
+        inventory.removeInventoryItem(inventoryItem);
+    }
+
+    public void updateAvailableQuantity(InventoryItem inventoryItem, int quantity) {
+        inventory.updateAvailableQuantity(inventoryItem, quantity);
+    }
+
+    public void updateThresholdQuantity(InventoryItem inventoryItem, int quantity) {
+        inventory.updateThresholdQuantity(inventoryItem, quantity);
+    }
+
+    public void updateReservedQuantity(InventoryItem inventoryItem, int quantity) {
+        inventory.updateReservedQuantity(inventoryItem, quantity);
+    }
 }

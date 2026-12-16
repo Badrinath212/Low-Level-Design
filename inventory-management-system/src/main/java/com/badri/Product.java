@@ -19,6 +19,7 @@ public class Product {
         this.unitPrice = newUnitPrice;
     }
 
-
-
+    public String getProductId() {
+        return productId;
+    }
 }
