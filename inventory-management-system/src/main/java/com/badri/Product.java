@@ -7,6 +7,13 @@ public class Product {
     private double unitPrice;
     private String inventoryId;
 
+    public Product(String productId, String productName, String productDescription, double unitPrice, String inventoryId) {
+        this.productId = productId;
+        this.productName = productName;
+        this.productDescription = productDescription;
+        this.unitPrice = unitPrice;
+        this.inventoryId = inventoryId;
+    }
 
     public void updateProductDescription(String newDescription) {
         this.productDescription = newDescription;
@@ -21,5 +28,13 @@ public class Product {
 
     public String getProductId() {
         return productId;
+    }
+
+    public double getUnitPrice() {
+        return unitPrice;
+    }
+
+    public String getProductName() {
+        return productName;
     }
 }

@@ -7,6 +7,14 @@ public class Warehouse {
     private String contactNumber;
     private Inventory inventory;
 
+    public Warehouse(String warehouseId, String warehouseName, String location, String contactNumber, Inventory inventory) {
+        this.warehouseId = warehouseId;
+        this.warehouseName = warehouseName;
+        this.location = location;
+        this.contactNumber = contactNumber;
+        this.inventory = inventory;
+    }
+
     public Inventory getInventory() {
         return inventory;
     }

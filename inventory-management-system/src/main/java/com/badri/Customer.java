@@ -1,5 +1,6 @@
 package com.badri;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -12,6 +13,13 @@ public class Customer {
     private List<Order> currentOrders;
     private Cart cart;
 
+    public Customer(String customerId, String customerName, String emailId, String contactNumber) {
+        this.customerId = customerId;
+        this.emailId = emailId;
+        this.contactNumber = contactNumber;
+        this.orderHistory = new ArrayList<>();
+        this.currentOrders = new ArrayList<>();
+    }
 
     public void clearCart() {
         cart = null;
@@ -35,5 +43,13 @@ public class Customer {
 
     public String getEmailId() {
         return emailId;
+    }
+
+    public void setCart() {
+        cart = new Cart();
+    }
+
+    public Cart getCart() {
+        return cart;
     }
 }

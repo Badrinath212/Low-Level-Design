@@ -10,7 +10,14 @@ public class Inventory {
     private String inventoryId;
     private String warehouseId;
     private List<InventoryItem> inventoryItems;
-    Map<String, Reservation> reserveMap = new HashMap<>(); 
+    private Map<String, Reservation> reserveMap;
+
+    public Inventory(String inventoryId, String warehouseId, List<InventoryItem> inventoryItems) {
+        this.inventoryId = inventoryId;
+        this.warehouseId = warehouseId;
+        this.inventoryItems = inventoryItems;
+        this.reserveMap = new HashMap<>();
+    }
 
     public synchronized boolean reserveQuantity(Reservation reservation, InventoryItem inventoryItem, int quantity) {
         if (inventoryItem.getAvailableQuantity() >= quantity) {
@@ -74,5 +81,9 @@ public class Inventory {
             throw new IllegalArgumentException("Inventory item does not exist in the inventory.");
         }
         inventoryItem.setReservedQuantity(newReservedQuantity + inventoryItem.getReservedQuantity());
+    }
+
+    public String getInventoryId() {
+        return inventoryId;
     }
 }
