@@ -24,6 +24,10 @@ public class Cart {
         return Collections.unmodifiableMap(copy);
     }
 
+    public synchronized void clearItems() {
+        items.clear();
+    }
+
     public synchronized void addItemToCart(CartItem cartItem, int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Qantity must be positive");

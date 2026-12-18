@@ -34,4 +34,8 @@ public class CartItemDto {
     public String getProductId() {
         return productId;
     }
+
+    public int getAvailableQuantity() {
+        return availableQuantity;
+    }
 }

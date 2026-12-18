@@ -21,7 +21,7 @@ public class Customer {
         this.currentOrders = new ArrayList<>();
     }
 
-    public void clearCart() {
+    public synchronized void clearCart() {
         cart = null;
     }
 
@@ -45,7 +45,7 @@ public class Customer {
         return emailId;
     }
 
-    public void setCart() {
+    public synchronized void setCart() {
         cart = new Cart();
     }
 

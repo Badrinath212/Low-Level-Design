@@ -15,38 +15,61 @@ public class Inventory {
     public Inventory(String inventoryId, String warehouseId, List<InventoryItem> inventoryItems) {
         this.inventoryId = inventoryId;
         this.warehouseId = warehouseId;
-        this.inventoryItems = inventoryItems;
+        this.inventoryItems = new ArrayList<>(inventoryItems);
         this.reserveMap = new HashMap<>();
     }
 
-    public synchronized boolean reserveQuantity(Reservation reservation, InventoryItem inventoryItem, int quantity) {
-        if (inventoryItem.getAvailableQuantity() >= quantity) {
-            inventoryItem.setAvailableQuantity(inventoryItem.getAvailableQuantity() - quantity);
-            inventoryItem.setReservedQuantity(inventoryItem.getReservedQuantity() + quantity);
-            reserveMap.put(reservation.getOrderId(), reservation);
-            return true;
+    public synchronized boolean reserveQuantities(Reservation reservation, Map<String, Integer> quantitiesByProductId) {
+        if (reservation == null || quantitiesByProductId == null || quantitiesByProductId.isEmpty()) {
+            throw new IllegalArgumentException("Reservation and product quantities are required.");
         }
-        return false;
+        if (reserveMap.containsKey(reservation.getOrderId())) {
+            throw new IllegalArgumentException("A reservation already exists for this order.");
+        }
+
+        Map<InventoryItem, Integer> itemsToReserve = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : quantitiesByProductId.entrySet()) {
+            String productId = entry.getKey();
+            Integer quantity = entry.getValue();
+            if (productId == null || quantity == null || quantity <= 0) {
+                throw new IllegalArgumentException("Product IDs and quantities must be valid and positive.");
+            }
+
+            InventoryItem inventoryItem = findItemByProductId(productId);
+            if (inventoryItem == null || inventoryItem.getAvailableQuantity() < quantity) {
+                return false;
+            }
+            itemsToReserve.put(inventoryItem, quantity);
+        }
+
+        for (Map.Entry<InventoryItem, Integer> entry : itemsToReserve.entrySet()) {
+            InventoryItem item = entry.getKey();
+            int quantity = entry.getValue();
+            item.setAvailableQuantity(item.getAvailableQuantity() - quantity);
+            item.setReservedQuantity(item.getReservedQuantity() + quantity);
+        }
+        reservation.recordReservedQuantities(quantitiesByProductId);
+        reserveMap.put(reservation.getOrderId(), reservation);
+        return true;
     }
 
-    public List<InventoryItem> getInventoryItems() {
-        List<InventoryItem> copy = new ArrayList<>();
-        for (InventoryItem item : inventoryItems) {
-            copy.add(item);
-        }
-        return Collections.unmodifiableList(inventoryItems);
+    public synchronized List<InventoryItem> getInventoryItems() {
+        return Collections.unmodifiableList(new ArrayList<>(inventoryItems));
     }
 
-    public void addInventoryItem(InventoryItem inventoryItem) {
+    public synchronized void addInventoryItem(InventoryItem inventoryItem) {
         for (InventoryItem item : inventoryItems) {
             if (item.getInventoryItemId().equals(inventoryItem.getInventoryItemId())) {
                 throw new IllegalArgumentException("Item already present in inventory. please update the quantity");
+            }
+            if (item.getProuct().getProductId().equals(inventoryItem.getProuct().getProductId())) {
+                throw new IllegalArgumentException("Product already present in inventory.");
             }
         }
         inventoryItems.add(inventoryItem);
     }
 
-    public void removeInventoryItem(InventoryItem inventoryItem) {
+    public synchronized void removeInventoryItem(InventoryItem inventoryItem) {
         if (!inventoryItems.contains(inventoryItem)) {
             throw new IllegalArgumentException("Inventory item does not exist in the inventory.");
         }
@@ -85,5 +108,14 @@ public class Inventory {
 
     public String getInventoryId() {
         return inventoryId;
+    }
+
+    private InventoryItem findItemByProductId(String productId) {
+        for (InventoryItem item : inventoryItems) {
+            if (item.getProuct().getProductId().equals(productId)) {
+                return item;
+            }
+        }
+        return null;
     }
 }

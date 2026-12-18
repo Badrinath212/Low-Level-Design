@@ -1,7 +1,7 @@
 package com.badri;
 
-import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,29 +45,52 @@ public class InventoryManagementSystem {
         System.out.println("Cart response: " + response); 
     }
 
-    private synchronized void placeOrder(Customer customer) {
-        Map<CartItem, Integer> items = checkOut(customer);
-        double totalCost = customer.getCart().getTotalCost();
+    public Order placeOrder(Customer customer) {
+        if (customer == null || customer.getCart() == null) {
+            throw new IllegalArgumentException("Customer must have a cart.");
+        }
+
+        Cart cart = customer.getCart();
+        synchronized (cart) {
+            Order order = placeOrderFromCart(customer, cart.getCartItems());
+            cart.clearItems();
+            return order;
+        }
+    }
+
+    private Order placeOrderFromCart(Customer customer, Map<CartItem, Integer> items) {
+        if (items.isEmpty()) {
+            throw new IllegalStateException("Cannot place an order with an empty cart.");
+        }
+
         String inventoryId = null;
+        Map<String, Integer> quantitiesByProductId = new HashMap<>();
         List<OrderItem> orderItems = new ArrayList<>();
         for (Map.Entry<CartItem, Integer> entry : items.entrySet()) {
             if (inventoryId == null) {
                 inventoryId = entry.getKey().getInventoryId();
+            } else if (!inventoryId.equals(entry.getKey().getInventoryId())) {
+                throw new IllegalStateException("All cart items must belong to the same warehouse inventory.");
             }
-            orderItems.add(new OrderItem(UUID.randomUUID().toString(), entry.getKey().getProductId(), entry.getValue(), entry.getKey().getUnitPrice(), entry.getKey().getUnitPrice() * entry.getValue()));
+            CartItem cartItem = entry.getKey();
+            int quantity = entry.getValue();
+            quantitiesByProductId.merge(cartItem.getProductId(), quantity, Integer::sum);
+            orderItems.add(new OrderItem(UUID.randomUUID().toString(), cartItem.getProductId(), quantity,
+                    cartItem.getUnitPrice(), cartItem.getUnitPrice() * quantity));
         }
-        Order order = new Order("c1-order-01", customer.getCustomerId(), orderItems);
-        Reservation reservation = new Reservation(UUID.randomUUID().toString(), order.getCustomerId(), order.getOrderId());
-        for (Warehouse warehouse : warehouses) {
-            if (warehouse.getInventory().getInventoryId().equals(inventoryId)) {
-                warehouse.getInventory().reserveQuantity(reservation, null, 0)
-            }
-        }
-    }
 
-    private synchronized Map<CartItem, Integer> checkOut(Customer customer) {
-        Map<CartItem, Integer> items = customer.getCart().getCartItems();
-        return items;
+        Inventory inventory = findInventory(inventoryId);
+        if (inventory == null) {
+            throw new IllegalStateException("The cart inventory no longer exists.");
+        }
+
+        String orderId = UUID.randomUUID().toString();
+        Reservation reservation = new Reservation(UUID.randomUUID().toString(), customer.getCustomerId(), orderId);
+        if (!inventory.reserveQuantities(reservation, quantitiesByProductId)) {
+            throw new IllegalStateException("Insufficient stock to place the order.");
+        }
+
+        return new Order(orderId, customer.getCustomerId(), orderItems, reservation);
     }
 
     private boolean addItemToUserCart(Customer customer, int requiredQuantity, String productId) {
@@ -75,8 +98,11 @@ public class InventoryManagementSystem {
             throw new IllegalArgumentException("required quantity must be greater than zero");
         }
         Cart cart = customer.getCart();
+        if (cart == null) {
+            throw new IllegalStateException("Customer does not have a cart.");
+        }
         CartItemDto response = checkProductAvailability(productId);
-        if (response == null) return false;
+        if (response == null || response.getAvailableQuantity() < requiredQuantity) return false;
         CartItem cartItem = new CartItem("c1-01", response.getInventoryId(), response.getUnitPrice(), response.getProductName(), response.getProductId());
         cart.addItemToCart(cartItem, requiredQuantity);
         return true;
@@ -89,6 +115,16 @@ public class InventoryManagementSystem {
                 if (inventoryItem.getProuct().getProductId().equals(productId)) {
                     return new CartItemDto(inventory.getInventoryId(), inventoryItem.getProuct().getProductName(), inventoryItem.getProuct().getUnitPrice(), inventoryItem.getAvailableQuantity(), productId);
                 } 
+            }
+        }
+        return null;
+    }
+
+    private Inventory findInventory(String inventoryId) {
+        for (Warehouse warehouse : warehouses) {
+            Inventory inventory = warehouse.getInventory();
+            if (inventory.getInventoryId().equals(inventoryId)) {
+                return inventory;
             }
         }
         return null;
@@ -163,6 +199,7 @@ public class InventoryManagementSystem {
                 throw new RuntimeException("Admin already there. Please login");
             }
         }
+        admins.add(admin);
     }
 
     private synchronized void addWarehouse(Warehouse warehouse) {

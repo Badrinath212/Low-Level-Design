@@ -1,9 +1,6 @@
 package com.badri;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 
 public class Order {
@@ -16,14 +13,15 @@ public class Order {
     private PaymentStatus paymentStatus;
     private Reservation reservation;
 
-    public Order(String orderId, String customerId, List<OrderItem> orderItems) {
+    public Order(String orderId, String customerId, List<OrderItem> orderItems, Reservation reservation) {
         this.orderId = orderId;
         this.customerId = customerId;
         this.orderItems = orderItems;
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
         this.paymentStatus = PaymentStatus.PENDING;
-        this.orderStatus = OrderStatus.CONFIRMED;
+        this.orderStatus = OrderStatus.PENDING;
+        this.reservation = reservation;
     }
 
     public String getOrderId() {
