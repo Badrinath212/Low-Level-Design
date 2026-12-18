@@ -1,7 +1,10 @@
 package com.badri;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class InventoryManagementSystem {
     private List<Warehouse> warehouses;
@@ -35,30 +38,56 @@ public class InventoryManagementSystem {
                                                     ));
         Warehouse warehouse = new Warehouse("ware-01", "wharehouse", "whitefield", "1234567890", inventory01);
         system.addWarehouse(warehouse);
-
-        int res = system.checkProductAvailability("product-01");
-        System.out.println("Avaliable Count of a product " + res);
         
         // simulating the customer
         customer1.setCart();
-        
-
+        boolean response = system.addItemToUserCart(customer1, 2, "product-01");
+        System.out.println("Cart response: " + response); 
     }
 
-    private synchronized boolean addItemToUserCart(Customer customer, int requiredQuantity, String productId) {
+    private synchronized void placeOrder(Customer customer) {
+        Map<CartItem, Integer> items = checkOut(customer);
+        double totalCost = customer.getCart().getTotalCost();
+        String inventoryId = null;
+        List<OrderItem> orderItems = new ArrayList<>();
+        for (Map.Entry<CartItem, Integer> entry : items.entrySet()) {
+            if (inventoryId == null) {
+                inventoryId = entry.getKey().getInventoryId();
+            }
+            orderItems.add(new OrderItem(UUID.randomUUID().toString(), entry.getKey().getProductId(), entry.getValue(), entry.getKey().getUnitPrice(), entry.getKey().getUnitPrice() * entry.getValue()));
+        }
+        Order order = new Order("c1-order-01", customer.getCustomerId(), orderItems);
+        Reservation reservation = new Reservation(UUID.randomUUID().toString(), order.getCustomerId(), order.getOrderId());
+        for (Warehouse warehouse : warehouses) {
+            if (warehouse.getInventory().getInventoryId().equals(inventoryId)) {
+                warehouse.getInventory().reserveQuantity(reservation, null, 0)
+            }
+        }
+    }
+
+    private synchronized Map<CartItem, Integer> checkOut(Customer customer) {
+        Map<CartItem, Integer> items = customer.getCart().getCartItems();
+        return items;
+    }
+
+    private boolean addItemToUserCart(Customer customer, int requiredQuantity, String productId) {
+        if (requiredQuantity <= 0) {
+            throw new IllegalArgumentException("required quantity must be greater than zero");
+        }
         Cart cart = customer.getCart();
         CartItemDto response = checkProductAvailability(productId);
         if (response == null) return false;
-        cart.addItemToCart(cart, requiredQuantity);
+        CartItem cartItem = new CartItem("c1-01", response.getInventoryId(), response.getUnitPrice(), response.getProductName(), response.getProductId());
+        cart.addItemToCart(cartItem, requiredQuantity);
         return true;
     }
 
-    private synchronized CartItemDto checkProductAvailability(String productId) {
+    private CartItemDto checkProductAvailability(String productId) {
         for (Warehouse warehouse : warehouses) {
             Inventory inventory = warehouse.getInventory();
             for (InventoryItem inventoryItem : inventory.getInventoryItems()) {
                 if (inventoryItem.getProuct().getProductId().equals(productId)) {
-                    return new CartItemDto(inventory.getInventoryId(), inventoryItem.getProuct().getProductName(), inventoryItem.getProuct().getUnitPrice(), inventoryItem.getAvailableQuantity());
+                    return new CartItemDto(inventory.getInventoryId(), inventoryItem.getProuct().getProductName(), inventoryItem.getProuct().getUnitPrice(), inventoryItem.getAvailableQuantity(), productId);
                 } 
             }
         }

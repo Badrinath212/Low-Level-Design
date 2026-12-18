@@ -49,7 +49,7 @@ public class Customer {
         cart = new Cart();
     }
 
-    public Cart getCart() {
+    public synchronized Cart getCart() {
         return cart;
     }
 }

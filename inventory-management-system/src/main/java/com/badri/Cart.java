@@ -8,7 +8,15 @@ public class Cart {
     public String cartId;
     Map<CartItem, Integer> items = new HashMap<>();
 
-    public Map<CartItem, Integer> getCartItems() {
+    public synchronized double getTotalCost() {
+        double totalAmount = 0;
+        for (Map.Entry<CartItem, Integer> entry : items.entrySet()) {
+            totalAmount += (entry.getValue() * entry.getKey().getUnitPrice());
+        }
+        return totalAmount;
+    }
+
+    public synchronized Map<CartItem, Integer> getCartItems() {
         Map<CartItem, Integer> copy = new HashMap<>();
         for (Map.Entry<CartItem, Integer> entry : items.entrySet()) {
             copy.put(entry.getKey(), entry.getValue());

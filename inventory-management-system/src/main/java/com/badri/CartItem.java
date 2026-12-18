@@ -5,12 +5,14 @@ public class CartItem {
     public String inventoryId;
     public double unitPrice;
     public String name;
+    public String productId;
 
-    public CartItem(String cartItemId, String inventoryId, double unitPrice, String name) {
+    public CartItem(String cartItemId, String inventoryId, double unitPrice, String name, String productId) {
         this.cartItemId = cartItemId;
         this.inventoryId = inventoryId;
         this.unitPrice = unitPrice;
         this.name = name;
+        this.productId = productId;
     }
 
     public String getCartItemId() {
@@ -19,5 +21,13 @@ public class CartItem {
 
     public String getInventoryId() {
         return inventoryId;
+    }
+
+    public double getUnitPrice() {
+        return unitPrice;
+    }
+
+    public String getProductId() {
+        return productId;
     }
 }
